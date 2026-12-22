@@ -55,11 +55,11 @@ export const config = {
   /** ── Pomerene trajectory cache ─────────────────────────────────────── */
 
   /**
-   * Default-on. Disable per-run with the `--no-cache` CLI flag (handled in
-   * backtest.ts) or by setting BACKTEST_CACHE=off. When off, every tick hits
+   * Off by default: shadow runs found 10% of cached decisions wrong (see README).
+   * Turn on per run with `--cache`, or by setting BACKTEST_CACHE=on. When off, every tick hits
    * the live LLM — the honest baseline the savings are measured against.
    */
-  cacheEnabled: (process.env.BACKTEST_CACHE ?? 'on').toLowerCase() !== 'off',
+  cacheEnabled: (process.env.BACKTEST_CACHE ?? 'off').toLowerCase() === 'on',
 
   /** Local file paths (kept out of git — regenerated per run). */
   dataDir: 'data',
@@ -77,6 +77,9 @@ export const PRICING = {
   inputPerMillion: 3.0,
   outputPerMillion: 15.0,
 } as const
+
+/** Measured average per live decision (150 decisions, 2026-12). For estimates before a run. */
+export const AVG_DECISION_USD = 0.0122
 
 /** Cost in USD for a single agent call given its token usage. */
 export function estimateCostUsd(inputTokens: number, outputTokens: number): number {

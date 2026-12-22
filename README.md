@@ -1,8 +1,8 @@
 # Stockman
 
-**An open-source, local backtesting engine where Claude manages a stock portfolio — accelerated by the [Pomerene](https://www.npmjs.com/package/@pomerene/sdk) trajectory cache.**
+**An open-source, local backtesting engine where Claude manages a stock portfolio, with an optional [Pomerene](https://www.npmjs.com/package/@pomerene/sdk) cache and a way to measure whether to trust it.**
 
-Stockman walks day-by-day through years of real market history and asks a Claude agent what to do with each ticker in a universe: **BUY**, **SELL**, **TRIM**, or **HOLD**. Every decision is sized and risk-checked by deterministic code and executed against a local virtual broker. Because an agent's reasoning over a long backtest is *enormously* repetitive ("oversold and below the 50-day average → buy" recurs thousands of times), Stockman wraps the agent in Pomerene's trajectory cache and replays those decisions for near-zero tokens and latency — then prints exactly how much it saved.
+Stockman walks day-by-day through years of real market history and asks a Claude agent what to do with each ticker in a universe: **BUY**, **SELL**, **TRIM**, or **HOLD**. Every decision is sized and risk-checked by deterministic code and executed against a local virtual broker. Similar situations recur constantly over a long backtest, so Stockman can reuse earlier decisions through Pomerene's cache. It is off by default, because measuring it showed [10% of reused decisions were wrong](#measured-result-not-accurate-enough-to-serve-yet).
 
 > ⚠️ **Not financial advice.** This is a research/education tool. Decisions come from a language model reasoning over two technical indicators; it is not a trading system and makes no claim of profitability.
 
@@ -14,8 +14,8 @@ Stockman walks day-by-day through years of real market history and asks a Claude
 - 📊 **Real data, fully offline after first run** — 5y of daily OHLCV from Yahoo Finance (no API key), cached to JSON.
 - 🏦 **Deterministic virtual broker** — local SQLite (libsql); multi-position with weighted average cost basis, append-only trade log.
 - 🛡️ **Risk layer the LLM can't override** — max position size, cash floor, and optional stop-loss / take-profit, all enforced in code.
-- ⚡ **Pomerene trajectory cache (default-on)** — replays repeated reasoning for ~0 tokens; `--no-cache` runs the honest baseline.
-- 💸 **Savings report** — every run prints return, trades, tokens, cost, cache hit-rate, and dollars saved vs. baseline.
+- ⚡ **Optional Pomerene cache** — `--cache` reuses decisions for ~0 tokens; `--shadow` measures how often they would be wrong.
+- 💸 **Savings report** — every run prints return, trades, tokens, and cost, plus hit rate and dollars saved with `--cache`.
 
 ## How it works
 
@@ -46,8 +46,6 @@ npm test                                 # free: wrong matches found so far must
 
 The loop: run shadow, read the wrong actions, split the bucket that mixed them up in `src/cache/situation.ts`, add the pair to `test/wrong-hits.json`, and rerun the report. Every fifth decision is asked twice (`--repeat-every=N`, 0 to disable) to show how often the model disagrees with itself. Shadow runs cost full price, plus those repeats.
 
-Shadow mode needs an `@pomerene/sdk` newer than 0.3.0.
-
 ### Measured result: not accurate enough to serve yet
 
 30 trading days to 2026-05-29, 5 tickers, 150 live decisions, $2.19:
@@ -62,7 +60,7 @@ Shadow mode needs an `@pomerene/sdk` newer than 0.3.0.
 - **Finer buckets didn't help.** Four finer keys, replayed on the same log, were wrong on 11–16% of hits.
 - Claude agreed with itself on all 30 questions asked twice, but only 2 of those were BUYs, and 8 of the 13 misses were a BUY answered with HOLD.
 
-So a cached run is good for testing the plumbing cheaply, not for judging the strategy. Use `--no-cache` for returns. This is one month in a rising market; other periods may differ.
+So a cached run is good for testing the plumbing cheaply, not for judging the strategy. This is one month in a rising market; other periods may differ.
 
 ## Quickstart
 
@@ -74,14 +72,9 @@ npm install
 cp .env.example .env        # add ANTHROPIC_API_KEY (that's the only required key)
 
 npm run ingest              # download & cache the universe's price history
-npm run backtest            # run the simulation (Pomerene cache on)
-npm run backtest -- --no-cache   # baseline run, every tick hits the live LLM
-```
-
-Quick smoke run over the last N trading days:
-
-```bash
-npm run backtest -- --days=30
+npm run backtest -- --days=30    # last 30 trading days, about $2
+npm run backtest -- --yes        # all 5 years, about $75: runs over $5 need --yes
+npm run backtest -- --cache      # all 5 years, cheap, but about 10% of reused decisions are wrong
 ```
 
 ### Do I need a Pomerene or OpenAI key?
@@ -101,7 +94,7 @@ All via `.env` (see `.env.example`). Highlights:
 | `MAX_POSITION_PCT` | `0.25` | Hard cap per position (fraction of equity) |
 | `CASH_FLOOR_PCT` | `0.05` | Minimum cash reserve |
 | `STOP_LOSS_PCT` / `TAKE_PROFIT_PCT` | `0` | Protective exits (0 disables) |
-| `BACKTEST_CACHE` | `on` | Cache on/off (overridden by `--no-cache`) |
+| `BACKTEST_CACHE` | `off` | Cache on/off (overridden by `--cache` / `--no-cache`) |
 
 ## Project layout
 

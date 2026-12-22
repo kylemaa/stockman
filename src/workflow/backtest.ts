@@ -1,4 +1,4 @@
-import { config, estimateCostUsd } from '../config.js'
+import { AVG_DECISION_USD, config, estimateCostUsd } from '../config.js'
 import { loadOrIngest, unionDates, type Bar } from '../data/ingest.js'
 import {
   initBroker,
@@ -25,21 +25,26 @@ import { printReport } from './shadow-report.js'
  * similar day; `--shadow` measures how often that decision would be wrong.
  */
 
-type CliOpts = { useCache: boolean; shadow: boolean; repeatEvery: number; maxDays: number | null }
+/** Runs estimated above this need --yes. */
+const CONFIRM_ABOVE_USD = 5
+
+type CliOpts = { yes: boolean; useCache: boolean; shadow: boolean; repeatEvery: number; maxDays: number | null }
 
 function parseArgs(argv: string[]): CliOpts {
   let useCache = config.cacheEnabled
   let maxDays: number | null = null
   let shadow = false
+  let yes = false
   let repeatEvery = 5
   for (const arg of argv) {
     if (arg === '--no-cache') useCache = false
     else if (arg === '--cache') useCache = true
     else if (arg === '--shadow') shadow = true
+    else if (arg === '--yes') yes = true
     else if (arg.startsWith('--repeat-every=')) repeatEvery = Number(arg.slice('--repeat-every='.length))
     else if (arg.startsWith('--days=')) maxDays = Number(arg.slice('--days='.length))
   }
-  return { useCache, shadow, repeatEvery, maxDays }
+  return { yes, useCache, shadow, repeatEvery, maxDays }
 }
 
 /** Per-symbol precomputed series for O(1) date lookups. */
@@ -79,6 +84,17 @@ async function run(): Promise<void> {
   const series = buildSeries(data)
   let dates = unionDates(data)
   if (opts.maxDays != null) dates = dates.slice(-opts.maxDays)
+
+  if (!opts.useCache || opts.shadow) {
+    const warmup = opts.maxDays == null ? config.smaPeriod + 1 : 0
+    const repeats = opts.shadow && opts.repeatEvery > 0 ? 1 + 1 / opts.repeatEvery : 1
+    const estimate = (dates.length - warmup) * config.symbols.length * repeats * AVG_DECISION_USD
+    console.log(` Estimated cost: about ${estimate.toFixed(2)} USD, every decision is live`)
+    if (estimate > CONFIRM_ABOVE_USD && !opts.yes) {
+      console.log(' Stopped before spending anything. Add --yes to run it, or --days=30 for a short run.')
+      return
+    }
+  }
 
   await initBroker(config.startingCash)
 
@@ -167,7 +183,7 @@ async function run(): Promise<void> {
         const row = rows.pop()
         if (log) {
           // An SDK without shadow support ignores the option and serves cached answers.
-          if (!row) throw new Error('--shadow needs an @pomerene/sdk with shadow mode (newer than 0.3.0)')
+          if (!row) throw new Error('--shadow needs an @pomerene/sdk with shadow mode (0.4.0 or newer)')
           if (again) {
             inTok += again.usage.inputTokens
             outTok += again.usage.outputTokens

@@ -20,7 +20,7 @@ npm run typecheck   # tsc --noEmit, strict
 
 Copy `.env.example` to `.env` first. **`ANTHROPIC_API_KEY` is the only required key.** There is **no Pomerene API key** — the cache runs in-process (`InMemoryTrajectoryStore`). No `OPENAI_API_KEY` either: matching is exact and nothing is embedded.
 
-CLI flags on the backtest: `--no-cache` (baseline run), `--cache` (force on), `--days=N` (only the last N trading days — use for smoke runs), `--shadow` (measure the cache, never serve from it; costs full price), `--repeat-every=N` (in shadow, ask every Nth question twice; default 5). `npm run shadow:report` replays the latest shadow log against the current cache key for free. Pass after `--`, e.g. `npm run backtest -- --no-cache --days=30`.
+CLI flags on the backtest: `--cache` (reuse decisions; off by default because about 10% are wrong), `--no-cache` (force off), `--yes` (allow a run estimated above $5), `--days=N` (only the last N trading days — use for smoke runs), `--shadow` (measure the cache, never serve from it; costs full price), `--repeat-every=N` (in shadow, ask every Nth question twice; default 5). `npm run shadow:report` replays the latest shadow log against the current cache key for free. Pass after `--`, e.g. `npm run backtest -- --no-cache --days=30`.
 
 ## Runtime constraint (important)
 
