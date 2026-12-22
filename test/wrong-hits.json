@@ -1,0 +1,12 @@
+[
+  {
+    "why": "2026-12: an oversold BUY was served on an overbought day (similarity matching)",
+    "a": { "symbol": "AAPL", "rsi": 28, "vsSma": -0.06, "shares": 0, "unrealizedPct": 0, "weightPct": 0, "cashPct": 0.9 },
+    "b": { "symbol": "AAPL", "rsi": 78, "vsSma": 0.09, "shares": 10, "unrealizedPct": 0.1, "weightPct": 0.24, "cashPct": 0.05 }
+  },
+  {
+    "why": "2026-12: an AAPL decision was served for TSLA (local stub embedder)",
+    "a": { "symbol": "AAPL", "rsi": 28, "vsSma": -0.06, "shares": 0, "unrealizedPct": 0, "weightPct": 0, "cashPct": 0.9 },
+    "b": { "symbol": "TSLA", "rsi": 50, "vsSma": 0, "shares": 10, "unrealizedPct": -0.2, "weightPct": 0.1, "cashPct": 0.05 }
+  }
+]

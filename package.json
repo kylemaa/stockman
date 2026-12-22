@@ -1,0 +1,29 @@
+{
+  "name": "stockman",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pomerene-powered financial backtester — a benchmark for agentic trajectory caching on a deterministic 5-year market simulation.",
+  "scripts": {
+    "ingest": "tsx src/data/ingest.ts",
+    "backtest": "tsx src/workflow/backtest.ts",
+    "typecheck": "tsc --noEmit",
+    "shadow:report": "tsx src/workflow/shadow-report.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "latest",
+    "@libsql/client": "latest",
+    "@mastra/core": "latest",
+    "@pomerene/core": "^0.3.0",
+    "@pomerene/sdk": "^0.3.0",
+    "dotenv": "latest",
+    "yahoo-finance2": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "latest",
+    "tsx": "latest",
+    "typescript": "latest"
+  }
+}
