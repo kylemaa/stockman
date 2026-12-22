@@ -48,6 +48,22 @@ The loop: run shadow, read the wrong actions, split the bucket that mixed them u
 
 Shadow mode needs an `@pomerene/sdk` newer than 0.3.0.
 
+### Measured result: not accurate enough to serve yet
+
+30 trading days to 2026-05-29, 5 tickers, 150 live decisions, $2.19:
+
+| Matching | Would-be hits | Wrong action | Wrong on days Claude traded |
+|---|---|---|---|
+| Similarity, OpenAI embeddings (old) | 145/150 | 25 (17%) | 25 of 25 |
+| Exact situation (current) | 130/150 | 13 (10%) | 9 of 20 |
+| Always HOLD, no model at all | 150/150 | 25 (17%) | 25 of 25 |
+
+- **The old cache did no better than answering HOLD every time.** Savings reported by those runs mean nothing.
+- **Finer buckets didn't help.** Four finer keys, replayed on the same log, were wrong on 11–16% of hits.
+- Claude agreed with itself on all 30 questions asked twice, but only 2 of those were BUYs, and 8 of the 13 misses were a BUY answered with HOLD.
+
+So a cached run is good for testing the plumbing cheaply, not for judging the strategy. Use `--no-cache` for returns. This is one month in a rising market; other periods may differ.
+
 ## Quickstart
 
 Requires **Node ≥ 22.13** (Mastra + yahoo-finance2 require Node 22).
